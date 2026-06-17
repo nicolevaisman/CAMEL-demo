@@ -20,11 +20,11 @@ def sidebar_settings() -> RunConfig:
         "Model",
         ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"],
     )
-    max_turns = st.sidebar.slider("Max PM turns", 2, 8, 3)
+    max_teacher_turns = st.sidebar.slider("Max Teacher turns", 2, 8, 3)
     return RunConfig(
         api_key=api_key or None,
         model=model,
-        max_turns=max_turns,
+        max_teacher_turns=max_teacher_turns,
     )
 
 
@@ -36,17 +36,17 @@ def render_setup_page() -> None:
     st.markdown(
         """
 **CAMEL** shows how two LLM agents can collaborate with almost no human input: one plays the
-**user** (here, a Product Manager) and the other the **assistant** (a Programmer), guided by
+**user** (here, a **Teacher**) and the other the **assistant** (a **Game Designer**), guided by
 focused role prompts so they stay on task. In this demo you provide a single initial idea; the app
-then refines it into a focused task and runs a short PM ↔ Programmer dialogue—like a minimal
-software planning session, live on screen.
+then refines it into a focused task and runs a short Teacher ↔ Game Designer dialogue—designing
+an educational game, live on screen.
         """
     )
 
     cfg = sidebar_settings()
     idea = st.text_input(
         "What would you like to build?",
-        value="Exam reminder app for students",
+        value="Create an educational game that helps children learn fractions",
     )
 
     if st.button("Start collaboration", type="primary", use_container_width=True):

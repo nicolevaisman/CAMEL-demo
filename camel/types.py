@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Literal, TypedDict
 
-Role = Literal["pm", "programmer", "system"]
+Role = Literal["teacher", "game_designer", "system"]
 
 
 @dataclass
@@ -17,7 +17,7 @@ class Turn:
 class RunConfig(TypedDict):
     api_key: str | None
     model: str
-    max_turns: int
+    max_teacher_turns: int
 
 
 class ChatMessage(TypedDict):

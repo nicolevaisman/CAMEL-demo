@@ -2,5 +2,8 @@
 toolbarMode = "minimal"
 showSidebarNavigation = false
 
+[server]
+address = "localhost"
+
 [theme]
 base = "light"

@@ -231,8 +231,8 @@ SCROLL_TO_BOTTOM_JS = """
 """
 
 ROLE_META: dict[Role, tuple[str, str, str]] = {
-    "pm": ("📋", "Product Manager · AI User", "right"),
-    "programmer": ("👨‍💻", "Software Engineer · AI Assistant", "left"),
+    "teacher": ("📚", "Teacher", "right"),
+    "game_designer": ("🎮", "Game Designer", "left"),
     "system": ("⚙️", "Focused task", "center"),
 }
 

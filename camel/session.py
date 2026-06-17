@@ -1,18 +1,18 @@
-"""Role-playing loop: Task Specifier → Product Manager ↔ Programmer."""
+"""Role-playing loop: Task Specifier → Teacher ↔ Game Designer."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from camel.constants import PM_FALLBACK_FIRST_REQUEST
-from camel.display import format_pm_for_chat, is_pm_done
+from camel.constants import TEACHER_FALLBACK_FIRST_REQUEST
+from camel.display import format_teacher_for_chat, is_teacher_done
 from camel.llm import Message, chat_completion, stream_chat_completion
 from camel.prompts import (
-    PM_KICKOFF,
-    PM_RETRY_EARLY_DONE,
-    build_pm_system,
-    build_programmer_system,
+    TEACHER_KICKOFF,
+    TEACHER_RETRY_EARLY_DONE,
+    build_game_designer_system,
     build_task_specify_prompt,
+    build_teacher_system,
 )
 from camel.types import ChunkCallback, Role, Turn, TurnCallback
 
@@ -25,8 +25,8 @@ class RolePlayingSession:
     api_key: str | None = None
     turns: list[Turn] = field(default_factory=list)
     completed: bool = False
-    _pm_history: list[Message] = field(default_factory=list)
-    _programmer_history: list[Message] = field(default_factory=list)
+    _teacher_history: list[Message] = field(default_factory=list)
+    _game_designer_history: list[Message] = field(default_factory=list)
 
     def _generate(
         self,
@@ -72,8 +72,8 @@ class RolePlayingSession:
             on_turn(turn)
         return turn
 
-    def _programmer_turn_count(self) -> int:
-        return sum(1 for t in self.turns if t.role == "programmer")
+    def _game_designer_turn_count(self) -> int:
+        return sum(1 for t in self.turns if t.role == "game_designer")
 
     def specify_task(
         self,
@@ -96,37 +96,39 @@ class RolePlayingSession:
         return self.task
 
     def _init_histories(self) -> None:
-        self._pm_history = [
-            {"role": "system", "content": build_pm_system(self.task)}
+        self._teacher_history = [
+            {"role": "system", "content": build_teacher_system(self.task)}
         ]
-        self._programmer_history = [
-            {"role": "system", "content": build_programmer_system(self.task)}
+        self._game_designer_history = [
+            {"role": "system", "content": build_game_designer_system(self.task)}
         ]
 
-    def _resolve_pm_reply(
+    def _resolve_teacher_reply(
         self,
-        pm_reply: str,
+        teacher_reply: str,
         *,
         stream: bool,
         on_chunk: ChunkCallback | None,
     ) -> str:
-        """Retry or substitute if PM signals done before the Programmer speaks."""
-        if not is_pm_done(pm_reply) or self._programmer_turn_count() > 0:
-            return pm_reply
+        """Retry or substitute if Teacher signals done before the Game Designer speaks."""
+        if not is_teacher_done(teacher_reply) or self._game_designer_turn_count() > 0:
+            return teacher_reply
 
-        self._pm_history.append({"role": "assistant", "content": pm_reply})
-        self._pm_history.append({"role": "user", "content": PM_RETRY_EARLY_DONE})
-        pm_reply = self._generate(
-            self._pm_history,
-            role="pm",
+        self._teacher_history.append({"role": "assistant", "content": teacher_reply})
+        self._teacher_history.append(
+            {"role": "user", "content": TEACHER_RETRY_EARLY_DONE}
+        )
+        teacher_reply = self._generate(
+            self._teacher_history,
+            role="teacher",
             stream=stream,
             on_chunk=on_chunk,
         )
-        if is_pm_done(pm_reply):
-            return PM_FALLBACK_FIRST_REQUEST
-        return pm_reply
+        if is_teacher_done(teacher_reply):
+            return TEACHER_FALLBACK_FIRST_REQUEST
+        return teacher_reply
 
-    def _pm_turn(
+    def _teacher_turn(
         self,
         *,
         first: bool,
@@ -135,48 +137,54 @@ class RolePlayingSession:
         on_chunk: ChunkCallback | None,
     ) -> str:
         if first:
-            self._pm_history.append({"role": "user", "content": PM_KICKOFF})
+            self._teacher_history.append({"role": "user", "content": TEACHER_KICKOFF})
 
         raw = self._generate(
-            self._pm_history,
-            role="pm",
+            self._teacher_history,
+            role="teacher",
             stream=stream,
             on_chunk=on_chunk,
         )
-        pm_reply = self._resolve_pm_reply(raw, stream=stream, on_chunk=on_chunk)
-        programmer_turns = self._programmer_turn_count()
+        teacher_reply = self._resolve_teacher_reply(
+            raw, stream=stream, on_chunk=on_chunk
+        )
+        designer_turns = self._game_designer_turn_count()
 
-        self._pm_history.append({"role": "assistant", "content": pm_reply})
-        self._append_turn("pm", format_pm_for_chat(pm_reply), on_turn=on_turn)
+        self._teacher_history.append({"role": "assistant", "content": teacher_reply})
+        self._append_turn(
+            "teacher", format_teacher_for_chat(teacher_reply), on_turn=on_turn
+        )
 
-        if is_pm_done(pm_reply) and programmer_turns > 0:
+        if is_teacher_done(teacher_reply) and designer_turns > 0:
             self.completed = True
-        return pm_reply
+        return teacher_reply
 
-    def _programmer_turn(
+    def _game_designer_turn(
         self,
-        pm_reply: str,
+        teacher_reply: str,
         *,
         stream: bool,
         on_turn: TurnCallback | None,
         on_chunk: ChunkCallback | None,
     ) -> None:
-        self._programmer_history.append({"role": "user", "content": pm_reply})
-        prog_reply = self._generate(
-            self._programmer_history,
-            role="programmer",
+        self._game_designer_history.append(
+            {"role": "user", "content": teacher_reply}
+        )
+        designer_reply = self._generate(
+            self._game_designer_history,
+            role="game_designer",
             stream=stream,
             on_chunk=on_chunk,
         )
-        self._programmer_history.append(
-            {"role": "assistant", "content": prog_reply}
+        self._game_designer_history.append(
+            {"role": "assistant", "content": designer_reply}
         )
-        self._append_turn("programmer", prog_reply, on_turn=on_turn)
-        self._pm_history.append({"role": "user", "content": prog_reply})
+        self._append_turn("game_designer", designer_reply, on_turn=on_turn)
+        self._teacher_history.append({"role": "user", "content": designer_reply})
 
     def run(
         self,
-        max_turns: int = 6,
+        max_teacher_turns: int = 6,
         *,
         on_turn: TurnCallback | None = None,
         on_chunk: ChunkCallback | None = None,
@@ -188,11 +196,11 @@ class RolePlayingSession:
         self.specify_task(stream=stream, on_turn=on_turn, on_chunk=on_chunk)
         self._init_histories()
 
-        for step in range(max_turns):
+        for step in range(max_teacher_turns):
             if self.completed:
                 break
 
-            pm_reply = self._pm_turn(
+            teacher_reply = self._teacher_turn(
                 first=step == 0,
                 stream=stream,
                 on_turn=on_turn,
@@ -201,8 +209,8 @@ class RolePlayingSession:
             if self.completed:
                 break
 
-            self._programmer_turn(
-                pm_reply,
+            self._game_designer_turn(
+                teacher_reply,
                 stream=stream,
                 on_turn=on_turn,
                 on_chunk=on_chunk,

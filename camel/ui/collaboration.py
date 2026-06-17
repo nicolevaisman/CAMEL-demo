@@ -51,7 +51,7 @@ def run_collaboration(
         api_key=cfg["api_key"],
     )
     session.run(
-        max_turns=cfg["max_turns"],
+        max_teacher_turns=cfg["max_teacher_turns"],
         on_turn=on_turn,
         on_chunk=on_chunk,
         stream=True,

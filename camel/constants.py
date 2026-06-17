@@ -2,7 +2,7 @@
 
 TASK_DONE_TOKEN = "TASK_DONE"
 
-PM_FALLBACK_FIRST_REQUEST = (
-    "Outline the MVP scope and propose the first implementation "
-    "step (data model and one API endpoint)."
+TEACHER_FALLBACK_FIRST_REQUEST = (
+    "Define 2–3 learning goals for fractions, then ask the Game Designer "
+    "to propose one simple game mechanic for each goal."
 )
